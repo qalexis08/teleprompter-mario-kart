@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Teleprompter">
 <meta name="robots" content="noindex">
-<title>Teleprompter · Mario Kart World · Alexis Quiroz</title>
+<title>Teleprompter 4:00 · Mario Kart World · Alexis Quiroz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -38,7 +38,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #top.flash{background:#0f3b4a}
 .row1{display:flex;justify-content:space-between;align-items:center;gap:10px;
   font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#slideLabel{color:var(--slide);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#slideLabel{color:var(--slide);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#slideWin{white-space:nowrap;flex:0 0 auto}
 .row2{display:flex;align-items:baseline;gap:14px;margin-top:4px}
 #elapsed{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1}
 #elapsed.warn{color:var(--warn)} #elapsed.bad{color:var(--bad)}
@@ -162,10 +163,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <body>
 
 <header id="top">
-  <div class="row1"><span id="slideLabel">Diapositiva 1 · El desafío</span><span id="slideWin" class="mono">00:00–01:20</span></div>
+  <div class="row1"><span id="slideLabel">Diapositiva 1 · Presentación y desafíos</span><span id="slideWin" class="mono">00:00–00:55</span></div>
   <div class="row2">
     <span id="elapsed" class="mono">00:00</span>
-    <span class="rem">Restan <span id="remaining" class="mono">5:30</span></span>
+    <span class="rem">Restan <span id="remaining" class="mono">4:00</span></span>
     <span id="pace">Listo</span>
   </div>
   <div id="prog"><div id="progFill"></div><div id="progRead"></div></div>
@@ -219,7 +220,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     <div><span class="k">Rojo coral</span> — palabra clave: subrayala con la voz.</div>
     <div><span class="c">ÁMBAR / [PAUSA]</span> — indicación: no se lee en voz alta.</div>
     <div><span class="s">RECUADRO AZUL</span> — momento exacto de pasar de diapositiva.</div>
-    <div>▲ Ritmo: <b>En tiempo</b> (±6 s), <b style="color:var(--slide)">Adelantado</b> o <b style="color:var(--bad)">Atrasado</b> respecto al plan de 5:20.</div>
+    <div>▲ Ritmo: <b>En tiempo</b> (±6 s), <b style="color:var(--slide)">Adelantado</b> o <b style="color:var(--bad)">Atrasado</b> respecto al plan de 4:00.</div>
   </div>
 
   <h3>Teclado o mando Bluetooth</h3>
@@ -242,49 +243,43 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
    ========================================================= */
 const SCRIPT = [
   {k:'slide', n:1},
-  {k:'p', t:'¿Qué ocurre después de que un videojuego se convierte en un **éxito de ventas**?'},
-  {k:'p', t:'¿Cómo consigue que los jugadores sigan eligiéndolo con el tiempo? [Pausa breve]'},
-  {k:'p', t:'Soy Alexis Quiroz, estudiante de Comunicación Digital. Para el Proyecto Integrador de Estrategias Empresariales desarrollé un plan estratégico aplicado a Nintendo, centrado en **Mario Kart World**.'},
+  {k:'p', t:'¿Qué sucede cuando un videojuego se convierte en un **éxito de ventas**?'},
+  {k:'p', t:'¿Cómo consigue que sus jugadores sigan eligiéndolo con el tiempo? [Pausa breve]'},
+  {k:'p', t:'Soy Alexis Quiroz, estudiante de Comunicación Digital. Para Estrategias Empresariales desarrollé un plan estratégico aplicado a Nintendo, centrado en **Mario Kart World**.'},
   {k:'p', t:'Al 30 de septiembre de 2026, el juego acumulaba [Énfasis] **16,48 millones** de unidades vendidas.'},
-  {k:'p', t:'Por eso, me interesó el desafío de cómo transformar ese éxito inicial en una relación sostenida con los jugadores.'},
+  {k:'p', t:'Mi punto de partida no fue un fracaso comercial, sino una oportunidad: transformar ese éxito en una relación duradera.'},
   {k:'cue', t:'Pausa · cambio de tema'},
-  {k:'p', t:'El primer aprendizaje fue distinguir entre un problema demostrado y una **oportunidad estratégica**.'},
-  {k:'p', t:'Porque Nintendo no publica datos suficientes de retención para afirmar que sus jugadores estén abandonando el juego. Por lo tanto, no podía presentar esa hipótesis como un hecho.'},
-  {k:'cue', t:'Respira'},
-  {k:'p', t:'También tuve que conectar las herramientas estudiadas con decisiones concretas. Comprendí que un diagnóstico sirve cuando ayuda a decidir qué hacer.'},
-  {k:'p', t:'Eso me llevó a pensar la comunicación como parte de una estrategia, no solo como difusión.'},
+  {k:'p', t:'El primer desafío fue distinguir una **oportunidad estratégica** de un problema demostrado.'},
+  {k:'p', t:'Otro desafío fue conectar las herramientas de análisis con decisiones concretas y entender la comunicación como parte de una estrategia, no solamente como difusión.'},
 
   {k:'slide', n:2},
   {k:'p', t:'Para construir la propuesta seguí tres pasos: **diagnóstico, oportunidad y propuesta**.'},
-  {k:'p', t:'Primero, el FODA mostró fortalezas como el reconocimiento de Mario Kart y la integración entre consola y videojuego, pero también limitaciones como la dependencia de Switch 2.'},
-  {k:'p', t:'Con las cinco fuerzas de Porter encontré que Mario Kart World no compite solamente con otros juegos de carreras; compite por el **tiempo de entretenimiento** de las personas.'},
+  {k:'p', t:'Primero, el FODA mostró fortalezas como el reconocimiento de Mario Kart, pero también limitaciones como la dependencia de Switch 2.'},
+  {k:'p', t:'Con las cinco fuerzas de Porter identifiqué que Mario Kart World no compite solamente con otros juegos de carreras: compite por el **tiempo de entretenimiento** de las personas.'},
   {k:'cue', t:'Pausa breve'},
-  {k:'p', t:'Después utilicé el modelo de Abell, que pregunta <c>QUÉ</c> necesidad satisface un negocio, para <c>QUIÉN</c> y <c>CÓMO</c>.'},
-  {k:'p', t:'La oportunidad estaba en ampliar el «qué»: pasar de competir a ofrecer **experiencias sociales** con nuevos motivos para regresar al juego.'},
-  {k:'p', t:'Esa dirección se reforzó con la curva de valor, al comparar Mario Kart World con otros videojuegos. Porque su mundo conectado, la exploración y las funciones sociales aparecieron como atributos que Nintendo podía aprovechar mejor.'},
-  {k:'p', t:'Por último, mediante la matriz ERIC propuse reducir el peso de la clasificación individual como único incentivo, incrementar la interacción social y crear experiencias con objetivos colectivos.'},
+  {k:'p', t:'Después utilicé el modelo de Abell y Hammond, que analiza <c>qué</c> necesidad satisface un negocio, para <c>quién</c> y <c>cómo</c>.'},
+  {k:'p', t:'La oportunidad apareció en ampliar el «qué»: ofrecer **experiencias sociales** con nuevos motivos para regresar.'},
+  {k:'p', t:'La curva de valor reforzó esa decisión, al destacar el mundo conectado, la exploración y las funciones sociales como atributos que Nintendo podía aprovechar mejor.'},
+  {k:'p', t:'Finalmente, mediante la matriz ERIC propuse reducir el peso de la clasificación individual como único incentivo, incrementar la interacción social y crear objetivos compartidos.'},
   {k:'cue', t:'Pausa'},
-  {k:'p', t:'Así surgió [Énfasis] **Rutas de Comunidad**: donde las acciones de cada jugador también contribuyen a metas compartidas.'},
-  {k:'p', t:'La propuesta aprovecha capacidades existentes sin cambiar la esencia de Mario Kart.'},
+  {k:'p', t:'Así nació [Énfasis] **Rutas de Comunidad**: experiencias periódicas de exploración, misiones y desafíos donde cada jugador también contribuye al progreso colectivo.'},
   {k:'cue', t:'Respira'},
-  {k:'p', t:'Aquí, el público prioritario son los jugadores actuales, y la expansión contempla a seguidores históricos de Mario Kart.'},
-  {k:'p', t:'Más adelante podría incorporarse una edición especial con Sonic mediante una posible alianza con SEGA, pero únicamente después de **validar la propuesta** por sí misma.'},
+  {k:'p', t:'La propuesta se dirige principalmente a jugadores actuales y contempla a seguidores históricos de la franquicia.'},
+  {k:'p', t:'Una posible edición especial con Sonic, mediante una alianza con SEGA, llegaría solamente después de **validar el piloto**.'},
   {k:'cue', t:'Pausa breve'},
   {k:'p', t:'También diseñé **Ruta de Comunidad Live**, una activación presencial propuesta para Manga Barcelona, con cuatro etapas: explorar, compartir, competir y contribuir.'},
-  {k:'p', t:'El objetivo es que cada participante viva la dimensión comunitaria que buscamos fortalecer dentro del videojuego.'},
 
   {k:'slide', n:3},
-  {k:'p', t:'Ahora bien, podemos decir que una propuesta atractiva no es todavía una estrategia exitosa. Hay que **comprobar sus resultados**.'},
+  {k:'p', t:'Ahora bien, una propuesta atractiva no es todavía una estrategia exitosa. Tenemos que **comprobar sus resultados**.'},
   {k:'p', t:'Por eso planteé un **piloto de doce meses** con indicadores comerciales, operativos, financieros y comunicacionales.'},
-  {k:'p', t:'Una meta inicial es mejorar un **diez por ciento relativo** la tasa de retorno, comparándola con una línea de base interna que Nintendo tendría que establecer.'},
+  {k:'p', t:'Una meta inicial sería mejorar en un **10 % relativo** la tasa de retorno, comparándola con una línea de base interna.'},
   {k:'cue', t:'Respira'},
-  {k:'p', t:'Para Ruta de Comunidad Live propuse comprobar si quienes asistieron vuelven al juego a los **siete y treinta días**, cuando sea viable vincular voluntariamente su participación con datos de actividad.'},
-  {k:'p', t:'Con esa evidencia se decidiría si **ampliar, ajustar o replantear** el programa.'},
+  {k:'p', t:'Para Ruta de Comunidad Live propuse medir si quienes asistieron vuelven al videojuego a los **siete y treinta días**, siempre que sea posible vincular voluntariamente su participación con datos de actividad.'},
+  {k:'p', t:'Estos resultados permitirían decidir si **ampliar, ajustar o replantear** el programa. Se trata de metas propuestas, no de resultados obtenidos.'},
   {k:'cue', t:'Pausa · hacia el cierre'},
-  {k:'p', t:'Para finalizar, debo decir que el principal aporte a mi formación fue conectar la investigación, las decisiones empresariales, la comunicación y la medición, todo en un mismo proyecto.'},
-  {k:'p', t:'En Comunicación Digital aprendí que fidelizar no significa solo conseguir interacciones, sino que significa construir experiencias valiosas y comprobar si fortalecen el vínculo con las personas.'},
+  {k:'p', t:'El principal aporte a mi formación fue comprender que, en Comunicación Digital, fidelizar va más allá de conseguir interacciones. Significa crear experiencias valiosas y evaluar si fortalecen el vínculo con las personas.'},
   {k:'cue', t:'Respira'},
-  {k:'p', t:'Por eso, el siguiente paso no sería ampliar directamente la propuesta, sino probar una primera Ruta de Comunidad, aprender de sus resultados y decidir a partir de ellos.'},
+  {k:'p', t:'El siguiente paso sería probar una primera Ruta de Comunidad y decidir, a partir de sus resultados, si merece ampliarse.'},
   {k:'cue', t:'Pausa · mirá al público · más lento'},
   {k:'p', t:'Porque el objetivo no es que un jugador vuelva una sola vez. [Pausa breve]'},
   {k:'p', cls:'final', t:'Es darle **razones para querer volver**.'},
@@ -292,11 +287,11 @@ const SCRIPT = [
 ];
 
 const SLIDES = {
-  1:{title:'El desafío',     from:0,   to:80},
-  2:{title:'La estrategia',  from:80,  to:225},
-  3:{title:'La validación',  from:225, to:320}
+  1:{title:'Presentación y desafíos', from:0,   to:55},
+  2:{title:'Desarrollo estratégico',  from:55,  to:170},
+  3:{title:'Conclusiones y aportes',  from:170, to:240}
 };
-const SOFT = 315, TARGET = 320, LIMIT = 330;   // 5:15 · 5:20 · 5:30
+const SOFT = 225, TARGET = 240, LIMIT = 240;   // aviso 3:45 · objetivo y máximo 4:00
 const WPS = 2.1;                                // ≈126 palabras/min
 
 /* ---------- utilidades ---------- */
@@ -344,7 +339,7 @@ const blocks = [];
     } else if(b.k==='cue'){
       html += `<div class="cue blk" data-i="${i}" aria-hidden="true">${esc(b.t)}</div>`;
     } else if(b.k==='end'){
-      html += `<div class="marker end blk" data-i="${i}">■ Fin · objetivo ${fmt(TARGET)} · máximo ${fmt(LIMIT)}</div>`;
+      html += `<div class="marker end blk" data-i="${i}">■ Fin · objetivo ${fmt(TARGET)}</div>`;
     } else {
       html += `<p class="p blk ${b.cls||''}" data-i="${i}">${inline(b.t)}</p>`;
     }
@@ -365,7 +360,7 @@ const blocks = [];
 /* barra de progreso: marcas de tramo */
 (function ticks(){
   const p=$('#prog');
-  [80,225,TARGET].forEach(t=>{ const d=document.createElement('div'); d.className='tick'; d.style.left=(t/LIMIT*100)+'%'; p.appendChild(d); });
+  [55,170].forEach(t=>{ const d=document.createElement('div'); d.className='tick'; d.style.left=(t/LIMIT*100)+'%'; p.appendChild(d); });
   const l=document.createElement('div'); l.className='tick limit'; l.style.left='calc(100% - 2px)'; p.appendChild(l);
 })();
 
@@ -480,8 +475,8 @@ function update(now){
     if(!tRun) p.textContent+=' · ⏸ crono';
   }
   if(started && tRun){
-    if(e>=SOFT && !buzzed315){ buzzed315=true; buzz([200]); toast('5:15 · ve cerrando'); }
-    if(e>=LIMIT && !buzzed330){ buzzed330=true; buzz([300,100,300]); toast('5:30 · tiempo máximo'); }
+    if(e>=SOFT && !buzzed315){ buzzed315=true; buzz([200]); toast(fmtShort(SOFT)+' · ve cerrando'); }
+    if(e>=LIMIT && !buzzed330){ buzzed330=true; buzz([300,100,300]); toast(fmtShort(LIMIT)+' · tiempo cumplido'); }
   }
 }
 
