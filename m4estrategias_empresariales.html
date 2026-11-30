@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Teleprompter">
+<meta name="robots" content="noindex">
+<title>Teleprompter · Mario Kart World · Alexis Quiroz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0c0f; --panel:#15171c; --panel2:#1c1f26; --line:#2a2e36;
+  --text:#f6f7f9; --muted:#8e96a3;
+  --kw:#ff6b6b;      /* palabras clave */
+  --cue:#f5b544;     /* indicaciones (no se leen) */
+  --slide:#4cc9f0;   /* cambios de diapositiva */
+  --ok:#34d399; --warn:#f5b544; --bad:#ff5a5f;
+  --fs:34px; --lh:1.5; --band:30%;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --top-h:calc(78px + var(--safe-t)); --bot-h:calc(78px + var(--safe-b));
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-variant-numeric:tabular-nums}
+
+/* ---------- Cabecera ---------- */
+#top{position:fixed;inset:0 0 auto 0;height:var(--top-h);padding:calc(8px + var(--safe-t)) 16px 0;
+  background:var(--bg);border-bottom:1px solid var(--line);z-index:20;transition:background .25s}
+#top.flash{background:#0f3b4a}
+.row1{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#slideLabel{color:var(--slide);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row2{display:flex;align-items:baseline;gap:14px;margin-top:4px}
+#elapsed{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1}
+#elapsed.warn{color:var(--warn)} #elapsed.bad{color:var(--bad)}
+.rem{font-size:13px;color:var(--muted);font-weight:600}
+#remaining.bad{color:var(--bad)}
+#pace{margin-left:auto;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;
+  background:var(--panel2);color:var(--muted);white-space:nowrap}
+#pace.ok{background:rgba(52,211,153,.14);color:var(--ok)}
+#pace.ahead{background:rgba(76,201,240,.14);color:var(--slide)}
+#pace.behind{background:rgba(255,90,95,.16);color:var(--bad)}
+/* barra de progreso con tramos */
+#prog{position:absolute;left:0;right:0;bottom:-1px;height:5px;background:#1a1d23}
+#progFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#e9ecf1;opacity:.85}
+#progFill.warn{background:var(--warn)} #progFill.bad{background:var(--bad)}
+#progRead{position:absolute;top:-3px;width:3px;height:11px;background:var(--slide);border-radius:2px;left:0}
+.tick{position:absolute;top:-3px;width:1px;height:11px;background:#555c68}
+.tick.limit{background:var(--bad);width:2px}
+
+/* ---------- Área de lectura ---------- */
+#scroller{position:fixed;left:0;right:0;top:var(--top-h);bottom:var(--bot-h);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;z-index:1}
+#scroller::-webkit-scrollbar{display:none}
+#text{max-width:1050px;margin:0 auto;padding:0 22px;font-size:var(--fs);line-height:var(--lh);
+  font-weight:500;letter-spacing:.005em;text-align:left}
+#text.center{text-align:center}
+#text.mirror{transform:scaleX(-1)}
+#text .pad-top{height:var(--padTop,30vh)} #text .pad-bot{height:var(--padBot,80vh)}
+.p{margin:0 0 .85em}
+.p.final{font-weight:800;font-size:1.12em}
+.kw{color:var(--kw);font-weight:700}
+.caps{letter-spacing:.04em}
+.cue-in{display:inline-block;font-size:.46em;line-height:1.3;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--cue);border:1px solid rgba(245,181,68,.45);border-radius:6px;
+  padding:.15em .55em;vertical-align:.35em;margin:0 .2em}
+.cue{font-size:.46em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cue);
+  margin:-.2em 0 1.6em;display:flex;align-items:center;gap:.8em}
+#text.center .cue{justify-content:center}
+.cue::before{content:"";width:1.6em;height:2px;background:var(--cue);opacity:.6}
+.marker{font-size:.5em;line-height:1.35;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--slide);border:2px solid var(--slide);border-radius:10px;background:rgba(76,201,240,.08);
+  padding:.7em .9em;margin:.6em 0 1.6em;display:flex;flex-wrap:wrap;align-items:center;gap:.25em .7em}
+#text.center .marker{justify-content:center}
+.marker small{font-size:.8em;font-weight:600;color:#9fdcf0;letter-spacing:.06em}
+.marker.end{border-color:#555c68;color:#cfd4dc;background:transparent}
+
+/* franja de lectura + atenuado */
+#band{position:fixed;left:0;right:0;pointer-events:none;z-index:2;
+  border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07);
+  background:rgba(255,255,255,.035)}
+#band::before,#band::after{content:"";position:absolute;top:calc(var(--fs) * var(--lh) * .5 - 9px);
+  border:9px solid transparent}
+#band::before{left:2px;border-left-color:var(--slide)}
+#band::after{right:2px;border-right-color:var(--slide)}
+#shadeTop,#shadeBot{position:fixed;left:0;right:0;pointer-events:none;z-index:2}
+#shadeTop{top:var(--top-h);background:linear-gradient(to bottom,rgba(11,12,15,.92),rgba(11,12,15,.55))}
+#shadeBot{bottom:var(--bot-h);background:linear-gradient(to bottom,rgba(11,12,15,.15),rgba(11,12,15,.8))}
+
+/* ---------- Controles ---------- */
+#bottom{position:fixed;inset:auto 0 0 0;height:var(--bot-h);padding:8px 10px var(--safe-b);
+  background:var(--bg);border-top:1px solid var(--line);z-index:20;
+  display:flex;align-items:center;justify-content:space-around;gap:4px}
+.btn{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;background:var(--panel);
+  border:1px solid var(--line);flex:0 0 auto;position:relative}
+.btn:active{transform:scale(.95);background:var(--panel2)}
+.btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn .lbl{position:absolute;bottom:3px;font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+#play{width:68px;height:62px;background:#f6f7f9;color:#0b0c0f;border-color:#f6f7f9}
+#play svg{width:28px;height:28px;fill:currentColor;stroke:none}
+#play.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
+
+/* toast, cuenta atrás */
+#toast{position:fixed;left:50%;bottom:calc(var(--bot-h) + 18px);transform:translateX(-50%) translateY(10px);
+  background:#22262e;border:1px solid var(--line);padding:9px 16px;border-radius:999px;font-size:14px;
+  font-weight:600;opacity:0;transition:.2s;z-index:40;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#count{position:fixed;inset:0;display:none;place-items:center;z-index:50;background:rgba(11,12,15,.75);
+  font-size:30vmin;font-weight:800;color:var(--text)}
+#count.show{display:grid}
+#hint{position:fixed;left:50%;top:calc(var(--top-h) + 14px);transform:translateX(-50%);z-index:30;
+  font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);
+  padding:8px 14px;border-radius:12px;text-align:center;transition:opacity .3s;width:max-content;max-width:90vw}
+
+/* ---------- Ajustes ---------- */
+#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow-y:auto;z-index:61;
+  background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+  padding:14px 20px calc(24px + var(--safe-b));transform:translateY(105%);transition:transform .25s;
+  max-width:640px;margin:0 auto;-webkit-user-select:none;user-select:none}
+#sheet.open{transform:none} #sheetBg.open{display:block}
+.grab{width:42px;height:5px;border-radius:3px;background:#3a3f49;margin:0 auto 14px}
+#sheet h2{font-size:17px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+#sheet h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;font-size:15px}
+.set output{min-width:58px;text-align:right;color:var(--muted);font-weight:600}
+.set input[type=range]{flex:1;accent-color:var(--slide);height:28px}
+.set label{flex:0 0 auto}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:7px 14px;border-radius:7px;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--panel2);color:var(--text)}
+.sw{width:50px;height:30px;border-radius:999px;background:#2b3039;position:relative;transition:.2s;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#cfd4dc;transition:.2s}
+.sw.on{background:var(--slide)} .sw.on::after{left:23px;background:#fff}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.act{padding:13px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:600}
+.act.danger{color:var(--bad)}
+.legend{display:grid;gap:8px;font-size:14px;color:#cfd4dc}
+.legend span.k{color:var(--kw);font-weight:700} .legend span.c{color:var(--cue);font-weight:700;font-size:12px;letter-spacing:.08em}
+.legend span.s{color:var(--slide);font-weight:700;font-size:12px;letter-spacing:.08em}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;color:#cfd4dc}
+.keys kbd{font-family:inherit;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--text);white-space:nowrap}
+.close{font-size:14px;color:var(--slide);font-weight:600}
+
+@media (max-height:520px){ /* móvil en horizontal */
+  :root{--top-h:calc(54px + var(--safe-t));--bot-h:calc(60px + var(--safe-b))}
+  #top{padding-top:calc(5px + var(--safe-t))}
+  .row2{margin-top:1px} #elapsed{font-size:22px}
+  .btn{width:46px;height:46px} #play{width:58px;height:48px}
+}
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="row1"><span id="slideLabel">Diapositiva 1 · El desafío</span><span id="slideWin" class="mono">00:00–01:20</span></div>
+  <div class="row2">
+    <span id="elapsed" class="mono">00:00</span>
+    <span class="rem">Restan <span id="remaining" class="mono">5:30</span></span>
+    <span id="pace">Listo</span>
+  </div>
+  <div id="prog"><div id="progFill"></div><div id="progRead"></div></div>
+</header>
+
+<main id="scroller" aria-label="Guion">
+  <div id="text"></div>
+</main>
+<div id="shadeTop"></div><div id="band"></div><div id="shadeBot"></div>
+
+<div id="hint">Tocá el texto o ▶ para empezar · arrastrá para moverte</div>
+
+<nav id="bottom">
+  <button class="btn" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button class="btn" id="bPrev" aria-label="Párrafo anterior"><svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg><span class="lbl">ATRÁS</span></button>
+  <button class="btn" id="bSlow" aria-label="Más lento"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg><span class="lbl">VEL</span></button>
+  <button class="btn" id="play" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+  <button class="btn" id="bFast" aria-label="Más rápido"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg><span class="lbl">VEL</span></button>
+  <button class="btn" id="bNext" aria-label="Párrafo siguiente"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span class="lbl">SIGUE</span></button>
+</nav>
+
+<div id="toast"></div>
+<div id="count"></div>
+
+<div id="sheetBg"></div>
+<section id="sheet" aria-label="Ajustes">
+  <div class="grab"></div>
+  <h2>Ajustes <button class="close" id="sClose">Listo</button></h2>
+
+  <h3>Lectura</h3>
+  <div class="set"><label>Tamaño</label><input type="range" id="iFs" min="20" max="64" step="1"><output id="oFs"></output></div>
+  <div class="set"><label>Interlineado</label><input type="range" id="iLh" min="1.3" max="1.8" step="0.05"><output id="oLh"></output></div>
+  <div class="set"><label>Franja de lectura</label><input type="range" id="iBand" min="15" max="55" step="1"><output id="oBand"></output></div>
+  <div class="set"><label>Alineación</label><div class="seg" id="segAlign"><button data-v="left">Izquierda</button><button data-v="center">Centrada</button></div></div>
+
+  <h3>Desplazamiento</h3>
+  <div class="set"><label>Velocidad</label><input type="range" id="iSp" min="0.4" max="2" step="0.05"><output id="oSp"></output></div>
+  <div class="set"><label>Cuenta atrás de 3 s al empezar</label><button class="sw" id="swCount" aria-label="Cuenta atrás"></button></div>
+  <div class="set"><label>Vibrar en cambios de diapositiva</label><button class="sw" id="swVib" aria-label="Vibración"></button></div>
+  <div class="set"><label>Modo espejo (cristal de teleprompter)</label><button class="sw" id="swMir" aria-label="Espejo"></button></div>
+
+  <h3>Ensayo</h3>
+  <div class="actions">
+    <button class="act" id="aTimer">Pausar cronómetro</button>
+    <button class="act" id="aFull">Pantalla completa</button>
+    <button class="act danger" id="aReset" style="grid-column:1/-1">Reiniciar (texto y cronómetro)</button>
+  </div>
+
+  <h3>Leyenda</h3>
+  <div class="legend">
+    <div><span class="k">Rojo coral</span> — palabra clave: subrayala con la voz.</div>
+    <div><span class="c">ÁMBAR / [PAUSA]</span> — indicación: no se lee en voz alta.</div>
+    <div><span class="s">RECUADRO AZUL</span> — momento exacto de pasar de diapositiva.</div>
+    <div>▲ Ritmo: <b>En tiempo</b> (±6 s), <b style="color:var(--slide)">Adelantado</b> o <b style="color:var(--bad)">Atrasado</b> respecto al plan de 5:20.</div>
+  </div>
+
+  <h3>Teclado o mando Bluetooth</h3>
+  <div class="keys">
+    <kbd>Espacio</kbd><span>Reproducir / pausar</span>
+    <kbd>↓ → AvPág</kbd><span>Párrafo siguiente</span>
+    <kbd>↑ ← RePág</kbd><span>Párrafo anterior</span>
+    <kbd>+ / −</kbd><span>Velocidad</span>
+    <kbd>] / [</kbd><span>Tamaño de letra</span>
+    <kbd>T</kbd><span>Pausar / reanudar cronómetro</span>
+    <kbd>R</kbd><span>Reiniciar</span>
+    <kbd>F · M</kbd><span>Pantalla completa · espejo</span>
+  </div>
+</section>
+
+<script>
+/* =========================================================
+   GUION  ·  **palabra clave**  ·  [INDICACIÓN EN LÍNEA]
+   k:'slide' = cambio de diapositiva · k:'cue' = indicación sola
+   ========================================================= */
+const SCRIPT = [
+  {k:'slide', n:1},
+  {k:'p', t:'¿Qué ocurre después de que un videojuego se convierte en un **éxito de ventas**?'},
+  {k:'p', t:'¿Cómo consigue que los jugadores sigan eligiéndolo con el tiempo? [Pausa breve]'},
+  {k:'p', t:'Soy Alexis Quiroz, estudiante de Comunicación Digital. Para el Proyecto Integrador de Estrategias Empresariales desarrollé un plan estratégico aplicado a Nintendo, centrado en **Mario Kart World**.'},
+  {k:'p', t:'Al 30 de septiembre de 2026, el juego acumulaba [Énfasis] **16,48 millones** de unidades vendidas.'},
+  {k:'p', t:'Por eso, me interesó el desafío de cómo transformar ese éxito inicial en una relación sostenida con los jugadores.'},
+  {k:'cue', t:'Pausa · cambio de tema'},
+  {k:'p', t:'El primer aprendizaje fue distinguir entre un problema demostrado y una **oportunidad estratégica**.'},
+  {k:'p', t:'Porque Nintendo no publica datos suficientes de retención para afirmar que sus jugadores estén abandonando el juego. Por lo tanto, no podía presentar esa hipótesis como un hecho.'},
+  {k:'cue', t:'Respira'},
+  {k:'p', t:'También tuve que conectar las herramientas estudiadas con decisiones concretas. Comprendí que un diagnóstico sirve cuando ayuda a decidir qué hacer.'},
+  {k:'p', t:'Eso me llevó a pensar la comunicación como parte de una estrategia, no solo como difusión.'},
+
+  {k:'slide', n:2},
+  {k:'p', t:'Para construir la propuesta seguí tres pasos: **diagnóstico, oportunidad y propuesta**.'},
+  {k:'p', t:'Primero, el FODA mostró fortalezas como el reconocimiento de Mario Kart y la integración entre consola y videojuego, pero también limitaciones como la dependencia de Switch 2.'},
+  {k:'p', t:'Con las cinco fuerzas de Porter encontré que Mario Kart World no compite solamente con otros juegos de carreras; compite por el **tiempo de entretenimiento** de las personas.'},
+  {k:'cue', t:'Pausa breve'},
+  {k:'p', t:'Después utilicé el modelo de Abell, que pregunta <c>QUÉ</c> necesidad satisface un negocio, para <c>QUIÉN</c> y <c>CÓMO</c>.'},
+  {k:'p', t:'La oportunidad estaba en ampliar el «qué»: pasar de competir a ofrecer **experiencias sociales** con nuevos motivos para regresar al juego.'},
+  {k:'p', t:'Esa dirección se reforzó con la curva de valor, al comparar Mario Kart World con otros videojuegos. Porque su mundo conectado, la exploración y las funciones sociales aparecieron como atributos que Nintendo podía aprovechar mejor.'},
+  {k:'p', t:'Por último, mediante la matriz ERIC propuse reducir el peso de la clasificación individual como único incentivo, incrementar la interacción social y crear experiencias con objetivos colectivos.'},
+  {k:'cue', t:'Pausa'},
+  {k:'p', t:'Así surgió [Énfasis] **Rutas de Comunidad**: donde las acciones de cada jugador también contribuyen a metas compartidas.'},
+  {k:'p', t:'La propuesta aprovecha capacidades existentes sin cambiar la esencia de Mario Kart.'},
+  {k:'cue', t:'Respira'},
+  {k:'p', t:'Aquí, el público prioritario son los jugadores actuales, y la expansión contempla a seguidores históricos de Mario Kart.'},
+  {k:'p', t:'Más adelante podría incorporarse una edición especial con Sonic mediante una posible alianza con SEGA, pero únicamente después de **validar la propuesta** por sí misma.'},
+  {k:'cue', t:'Pausa breve'},
+  {k:'p', t:'También diseñé **Ruta de Comunidad Live**, una activación presencial propuesta para Manga Barcelona, con cuatro etapas: explorar, compartir, competir y contribuir.'},
+  {k:'p', t:'El objetivo es que cada participante viva la dimensión comunitaria que buscamos fortalecer dentro del videojuego.'},
+
+  {k:'slide', n:3},
+  {k:'p', t:'Ahora bien, podemos decir que una propuesta atractiva no es todavía una estrategia exitosa. Hay que **comprobar sus resultados**.'},
+  {k:'p', t:'Por eso planteé un **piloto de doce meses** con indicadores comerciales, operativos, financieros y comunicacionales.'},
+  {k:'p', t:'Una meta inicial es mejorar un **diez por ciento relativo** la tasa de retorno, comparándola con una línea de base interna que Nintendo tendría que establecer.'},
+  {k:'cue', t:'Respira'},
+  {k:'p', t:'Para Ruta de Comunidad Live propuse comprobar si quienes asistieron vuelven al juego a los **siete y treinta días**, cuando sea viable vincular voluntariamente su participación con datos de actividad.'},
+  {k:'p', t:'Con esa evidencia se decidiría si **ampliar, ajustar o replantear** el programa.'},
+  {k:'cue', t:'Pausa · hacia el cierre'},
+  {k:'p', t:'Para finalizar, debo decir que el principal aporte a mi formación fue conectar la investigación, las decisiones empresariales, la comunicación y la medición, todo en un mismo proyecto.'},
+  {k:'p', t:'En Comunicación Digital aprendí que fidelizar no significa solo conseguir interacciones, sino que significa construir experiencias valiosas y comprobar si fortalecen el vínculo con las personas.'},
+  {k:'cue', t:'Respira'},
+  {k:'p', t:'Por eso, el siguiente paso no sería ampliar directamente la propuesta, sino probar una primera Ruta de Comunidad, aprender de sus resultados y decidir a partir de ellos.'},
+  {k:'cue', t:'Pausa · mirá al público · más lento'},
+  {k:'p', t:'Porque el objetivo no es que un jugador vuelva una sola vez. [Pausa breve]'},
+  {k:'p', cls:'final', t:'Es darle **razones para querer volver**.'},
+  {k:'end'}
+];
+
+const SLIDES = {
+  1:{title:'El desafío',     from:0,   to:80},
+  2:{title:'La estrategia',  from:80,  to:225},
+  3:{title:'La validación',  from:225, to:320}
+};
+const SOFT = 315, TARGET = 320, LIMIT = 330;   // 5:15 · 5:20 · 5:30
+const WPS = 2.1;                                // ≈126 palabras/min
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem('tp_'+k); return v===null? d : JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem('tp_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const fmt = s => { s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+const fmtShort = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function inline(t){
+  return esc(t)
+    .replace(/&lt;c&gt;(.+?)&lt;\/c&gt;/g,'<span class="caps">$1</span>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong class="kw">$1</strong>')
+    .replace(/\[(.+?)\]/g,'<span class="cue-in" aria-hidden="true">$1</span>');
+}
+function pauseSecs(t, whole){
+  const u=t.toUpperCase(); let s=0;
+  const cues = whole ? [u] : (u.match(/\[[^\]]+\]/g)||[]);
+  cues.forEach(c=>{
+    if(/LARGA/.test(c)) s+=3; else if(/BREVE/.test(c)) s+=1.2; else if(/RESPIRA/.test(c)) s+=1.2; else if(/PAUSA/.test(c)) s+=2;
+    if(/PÚBLICO/.test(c)) s+=1;
+  });
+  return s;
+}
+
+/* ---------- construir el texto y el plan de tiempos ---------- */
+const textEl = $('#text');
+const blocks = [];
+(function build(){
+  let html = '<div class="pad-top"></div>', slide = 1;
+  SCRIPT.forEach((b,i)=>{
+    if(b.k==='slide') slide=b.n;
+    b.slide = slide;
+    let w = 0;
+    if(b.k==='p'){ const plain=b.t.replace(/\[[^\]]+\]/g,'').replace(/\*\*/g,'').replace(/<\/?c>/g,''); w = plain.split(/\s+/).filter(Boolean).length + pauseSecs(b.t)*WPS; }
+    if(b.k==='cue'){ w = pauseSecs(b.t,true)*WPS; }
+    b.w = w;
+    if(b.k==='slide'){
+      const S=SLIDES[b.n];
+      html += b.n===1
+        ? `<div class="marker blk" data-i="${i}">● Diapositiva 1 en pantalla <small>${S.title} · ${fmt(S.from)}–${fmt(S.to)}</small></div>`
+        : `<div class="marker blk" data-i="${i}">▶ Pasar a diapositiva ${b.n} <small>${S.title} · objetivo ${fmt(S.from)}</small></div>`;
+    } else if(b.k==='cue'){
+      html += `<div class="cue blk" data-i="${i}" aria-hidden="true">${esc(b.t)}</div>`;
+    } else if(b.k==='end'){
+      html += `<div class="marker end blk" data-i="${i}">■ Fin · objetivo ${fmt(TARGET)} · máximo ${fmt(LIMIT)}</div>`;
+    } else {
+      html += `<p class="p blk ${b.cls||''}" data-i="${i}">${inline(b.t)}</p>`;
+    }
+  });
+  html += '<div class="pad-bot"></div>';
+  textEl.innerHTML = html;
+
+  // tiempo previsto de inicio de cada bloque, repartido por peso dentro de su tramo
+  for(const n of [1,2,3]){
+    const S=SLIDES[n], idx=SCRIPT.map((b,i)=>i).filter(i=>SCRIPT[i].slide===n && SCRIPT[i].k!=='end');
+    const W=idx.reduce((a,i)=>a+SCRIPT[i].w,0); let acc=0;
+    idx.forEach(i=>{ SCRIPT[i].t0 = S.from + (S.to-S.from)*acc/W; acc+=SCRIPT[i].w; });
+  }
+  SCRIPT[SCRIPT.length-1].t0 = TARGET;
+  document.querySelectorAll('.blk').forEach(el=>blocks.push({el, i:+el.dataset.i, top:0}));
+})();
+
+/* barra de progreso: marcas de tramo */
+(function ticks(){
+  const p=$('#prog');
+  [80,225,TARGET].forEach(t=>{ const d=document.createElement('div'); d.className='tick'; d.style.left=(t/LIMIT*100)+'%'; p.appendChild(d); });
+  const l=document.createElement('div'); l.className='tick limit'; l.style.left='calc(100% - 2px)'; p.appendChild(l);
+})();
+
+/* ---------- ajustes ---------- */
+const isSmall = Math.min(innerWidth,innerHeight) < 600;
+const cfg = {
+  fs:    store.get('fs', isSmall? 32 : 44),
+  lh:    store.get('lh', 1.5),
+  band:  store.get('band', 30),
+  align: store.get('align', 'left'),
+  sp:    store.get('sp', 1),
+  count: store.get('count', true),
+  vib:   store.get('vib', true),
+  mir:   store.get('mir', false)
+};
+
+/* ---------- estado ---------- */
+const sc = $('#scroller');
+let playing=false, pos=0, baseSpeed=40, lastFrame=0;
+let tRun=false, tStart=0, tAcc=0, started=false;
+let holdUntil=0, touching=false, anim=null, settingScroll=false;
+let curIdx=0, curSlide=1, buzzed315=false, buzzed330=false;
+
+const elapsed = () => (tAcc + (tRun ? performance.now()-tStart : 0))/1000;
+const bandY = () => sc.clientHeight * cfg.band/100;
+const lineH = () => cfg.fs*cfg.lh;
+
+function layout(keep=true){
+  // conservar la posición relativa al bloque actual
+  let anchor=null;
+  if(keep && blocks.length){ const a=activeAt(pos); anchor={k:a.k, f:a.f}; }
+  const r=document.documentElement.style;
+  r.setProperty('--fs', cfg.fs+'px'); r.setProperty('--lh', cfg.lh); r.setProperty('--band', cfg.band+'%');
+  const by=bandY();
+  textEl.style.setProperty('--padTop', by+'px');
+  textEl.style.setProperty('--padBot', (sc.clientHeight - by + 10)+'px');
+  textEl.classList.toggle('center', cfg.align==='center');
+  textEl.classList.toggle('mirror', cfg.mir);
+  // franja y sombreados
+  const topH = sc.getBoundingClientRect().top, lh=lineH();
+  const band=$('#band'); band.style.top=(topH+by-lh*0.12)+'px'; band.style.height=(lh*2.1)+'px';
+  $('#shadeTop').style.height=Math.max(0,by-lh*0.12)+'px';
+  $('#shadeBot').style.top=(topH+by+lh*2)+'px';
+  // posiciones de cada bloque (scrollTop que lo coloca en la franja)
+  blocks.forEach(b=>{ b.top = b.el.offsetTop - by; });
+  const dist = blocks[blocks.length-1].top - blocks[0].top;
+  baseSpeed = dist / (TARGET - 2);
+  if(anchor){
+    const b=blocks[anchor.k], nb=blocks[Math.min(anchor.k+1,blocks.length-1)];
+    pos = b.top + anchor.f*(nb.top-b.top);
+  }
+  setScroll(pos);
+}
+function maxPos(){ return blocks[blocks.length-1].top; }
+function setScroll(p){
+  pos=Math.max(0,Math.min(p, sc.scrollHeight - sc.clientHeight));
+  settingScroll=true; sc.scrollTop=pos;
+}
+function activeAt(p){
+  let k=0; for(let j=0;j<blocks.length;j++){ if(blocks[j].top <= p+2) k=j; else break; }
+  const b=blocks[k], nb=blocks[Math.min(k+1,blocks.length-1)];
+  const f = nb===b ? 0 : Math.max(0,Math.min(1,(p-b.top)/(nb.top-b.top)));
+  return {k,f};
+}
+function expectedAt(p){
+  const {k,f}=activeAt(p), b=SCRIPT[blocks[k].i], nb=SCRIPT[blocks[Math.min(k+1,blocks.length-1)].i];
+  return b.t0 + f*(nb.t0-b.t0);
+}
+
+/* ---------- bucle ---------- */
+function frame(now){
+  const dt = lastFrame ? Math.min(0.1,(now-lastFrame)/1000) : 0; lastFrame=now;
+  if(anim){
+    const k=Math.min(1,(now-anim.s)/anim.d), e=1-Math.pow(1-k,3);
+    setScroll(anim.from+(anim.to-anim.from)*e); if(k>=1) anim=null;
+  } else if(playing && !touching && now>holdUntil){
+    setScroll(pos + baseSpeed*cfg.sp*dt);
+    if(pos >= maxPos()-1 || pos >= sc.scrollHeight-sc.clientHeight-1){ setPlaying(false); }
+  }
+  update(now);
+  requestAnimationFrame(frame);
+}
+let lastUi=0;
+function update(now){
+  const {k}=activeAt(pos), b=SCRIPT[blocks[k].i];
+  // cambio de diapositiva
+  if(b.slide!==curSlide){
+    const forward=b.slide>curSlide; curSlide=b.slide;
+    const S=SLIDES[curSlide];
+    $('#slideLabel').textContent=`Diapositiva ${curSlide} · ${S.title}`;
+    $('#slideWin').textContent=`${fmt(S.from)}–${fmt(S.to)}`;
+    if(forward && started){
+      const top=$('#top'); top.classList.add('flash'); setTimeout(()=>top.classList.remove('flash'),1400);
+      buzz([120,70,120]); toast(`▶ Diapositiva ${curSlide} · ${S.title}`);
+    }
+  }
+  curIdx=k;
+  if(now-lastUi<100) return; lastUi=now;
+  const e=elapsed(), rem=LIMIT-e;
+  const el=$('#elapsed'); el.textContent=fmt(e);
+  el.className='mono'+(e>=LIMIT?' bad':e>=SOFT?' warn':'');
+  const r=$('#remaining'); r.textContent = rem>=0 ? fmtShort(rem) : '+'+fmtShort(-rem)+' excedido'; r.className='mono'+(rem<0?' bad':'');
+  const pf=$('#progFill'); pf.style.width=Math.min(100,e/LIMIT*100)+'%'; pf.className=(e>=LIMIT?'bad':e>=SOFT?'warn':'');
+  const exp=expectedAt(pos); $('#progRead').style.left=`calc(${Math.min(100,exp/LIMIT*100)}% - 1px)`;
+  const p=$('#pace');
+  if(!started){ p.className=''; p.textContent= playing? '…' : 'Listo'; }
+  else{
+    const d=e-exp;
+    if(Math.abs(d)<=6){ p.className='ok'; p.textContent='En tiempo'; }
+    else if(d>0){ p.className='behind'; p.textContent=`Atrasado ${Math.round(d)} s`; }
+    else { p.className='ahead'; p.textContent=`Adelantado ${Math.round(-d)} s`; }
+    if(!tRun) p.textContent+=' · ⏸ crono';
+  }
+  if(started && tRun){
+    if(e>=SOFT && !buzzed315){ buzzed315=true; buzz([200]); toast('5:15 · ve cerrando'); }
+    if(e>=LIMIT && !buzzed330){ buzzed330=true; buzz([300,100,300]); toast('5:30 · tiempo máximo'); }
+  }
+}
+
+/* ---------- reproducción ---------- */
+function setPlaying(v){
+  playing=v;
+  $('#play').classList.toggle('on',v);
+  $('#playIco').innerHTML = v ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>' : '<path d="M8 5v14l11-7z"/>';
+  if(v){ hideHint(); wake(true); }
+}
+function startTimer(){ if(!tRun){ tStart=performance.now(); tRun=true; } started=true; }
+function pauseTimer(){ if(tRun){ tAcc+=performance.now()-tStart; tRun=false; } }
+let counting=false;
+function togglePlay(){
+  if(counting) return;
+  if(playing){ setPlaying(false); return; }
+  if(!started && cfg.count){
+    counting=true; hideHint(); const c=$('#count'); let n=3; c.textContent=n; c.classList.add('show');
+    const iv=setInterval(()=>{ n--; if(n>0){ c.textContent=n; } else { clearInterval(iv); c.classList.remove('show'); counting=false; startTimer(); setPlaying(true); } },1000);
+    return;
+  }
+  startTimer(); setPlaying(true);
+}
+function jump(dir){
+  const navs = blocks.map((b,j)=>({j,b})).filter(x=>SCRIPT[x.b.i].k!=='cue');
+  let target;
+  if(dir>0) target = navs.find(x=>x.b.top > pos+4);
+  else { const prev = navs.filter(x=>x.b.top < pos-24); target = prev[prev.length-1] || navs[0]; }
+  if(!target) return;
+  anim={from:pos,to:Math.min(target.b.top, sc.scrollHeight-sc.clientHeight),s:performance.now(),d:380};
+  holdUntil=performance.now()+450;
+}
+function speed(delta){
+  cfg.sp=Math.round(Math.max(0.4,Math.min(2,cfg.sp+delta))*100)/100; store.set('sp',cfg.sp);
+  $('#iSp').value=cfg.sp; $('#oSp').textContent=cfg.sp.toFixed(2)+'×';
+  toast('Velocidad '+cfg.sp.toFixed(2)+'×');
+}
+function fontSize(delta){
+  cfg.fs=Math.max(20,Math.min(64,cfg.fs+delta)); store.set('fs',cfg.fs);
+  $('#iFs').value=cfg.fs; $('#oFs').textContent=cfg.fs+' px'; layout(); toast('Letra '+cfg.fs+' px');
+}
+function reset(){
+  setPlaying(false); tRun=false; tAcc=0; started=false; buzzed315=buzzed330=false;
+  anim=null; setScroll(0); curSlide=0; wake(false); $('#aTimer').textContent='Pausar cronómetro';
+  lastUi=0; toast('Reiniciado');
+}
+function toggleTimer(){
+  if(!started){ toast('El cronómetro arranca con ▶'); return; }
+  if(tRun){ pauseTimer(); $('#aTimer').textContent='Reanudar cronómetro'; toast('Cronómetro en pausa'); }
+  else { tStart=performance.now(); tRun=true; $('#aTimer').textContent='Pausar cronómetro'; toast('Cronómetro en marcha'); }
+}
+
+/* ---------- interacción táctil y desplazamiento manual ---------- */
+let down=null;
+sc.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,t:performance.now()}; });
+sc.addEventListener('pointerup',e=>{
+  if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)<10 && performance.now()-down.t<350) togglePlay();
+  down=null;
+});
+sc.addEventListener('touchstart',()=>{ touching=true; anim=null; },{passive:true});
+sc.addEventListener('touchend',()=>{ touching=false; holdUntil=performance.now()+600; },{passive:true});
+sc.addEventListener('wheel',()=>{ anim=null; holdUntil=performance.now()+600; },{passive:true});
+sc.addEventListener('scroll',()=>{
+  if(settingScroll){ settingScroll=false; if(Math.abs(sc.scrollTop-pos)<=2) return; }
+  if(Math.abs(sc.scrollTop-pos)>1){ pos=sc.scrollTop; holdUntil=performance.now()+500; }
+},{passive:true});
+
+$('#play').onclick=togglePlay;
+$('#bPrev').onclick=()=>jump(-1);
+$('#bNext').onclick=()=>jump(1);
+$('#bSlow').onclick=()=>speed(-0.05);
+$('#bFast').onclick=()=>speed(0.05);
+
+/* teclado y mandos Bluetooth (envían flechas / AvPág / RePág / espacio) */
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const k=e.key;
+  if(k===' '||k==='Enter'||k==='k'||k==='K'||k==='b'||k==='B'||k==='.'){ e.preventDefault(); togglePlay(); }
+  else if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown'){ e.preventDefault(); jump(1); }
+  else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp'){ e.preventDefault(); jump(-1); }
+  else if(k==='+'||k==='='){ speed(0.05); }
+  else if(k==='-'||k==='_'){ speed(-0.05); }
+  else if(k===']'){ fontSize(2); } else if(k==='['){ fontSize(-2); }
+  else if(k==='t'||k==='T'){ toggleTimer(); }
+  else if(k==='r'||k==='R'){ reset(); }
+  else if(k==='f'||k==='F'){ fullscreen(); }
+  else if(k==='m'||k==='M'){ cfg.mir=!cfg.mir; store.set('mir',cfg.mir); syncUi(); layout(); }
+  else if(k==='Escape'){ closeSheet(); }
+});
+
+/* ---------- panel de ajustes ---------- */
+function openSheet(){ $('#sheet').classList.add('open'); $('#sheetBg').classList.add('open'); }
+function closeSheet(){ $('#sheet').classList.remove('open'); $('#sheetBg').classList.remove('open'); }
+$('#bSet').onclick=openSheet; $('#sClose').onclick=closeSheet; $('#sheetBg').onclick=closeSheet;
+function syncUi(){
+  $('#iFs').value=cfg.fs; $('#oFs').textContent=cfg.fs+' px';
+  $('#iLh').value=cfg.lh; $('#oLh').textContent=(+cfg.lh).toFixed(2);
+  $('#iBand').value=cfg.band; $('#oBand').textContent=cfg.band+' %';
+  $('#iSp').value=cfg.sp; $('#oSp').textContent=(+cfg.sp).toFixed(2)+'×';
+  document.querySelectorAll('#segAlign button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.align));
+  $('#swCount').classList.toggle('on',cfg.count); $('#swVib').classList.toggle('on',cfg.vib); $('#swMir').classList.toggle('on',cfg.mir);
+}
+$('#iFs').oninput=e=>{ cfg.fs=+e.target.value; store.set('fs',cfg.fs); syncUi(); layout(); };
+$('#iLh').oninput=e=>{ cfg.lh=+e.target.value; store.set('lh',cfg.lh); syncUi(); layout(); };
+$('#iBand').oninput=e=>{ cfg.band=+e.target.value; store.set('band',cfg.band); syncUi(); layout(); };
+$('#iSp').oninput=e=>{ cfg.sp=+e.target.value; store.set('sp',cfg.sp); syncUi(); };
+document.querySelectorAll('#segAlign button').forEach(b=>b.onclick=()=>{ cfg.align=b.dataset.v; store.set('align',cfg.align); syncUi(); layout(); });
+$('#swCount').onclick=()=>{ cfg.count=!cfg.count; store.set('count',cfg.count); syncUi(); };
+$('#swVib').onclick=()=>{ cfg.vib=!cfg.vib; store.set('vib',cfg.vib); syncUi(); if(cfg.vib) buzz([60]); };
+$('#swMir').onclick=()=>{ cfg.mir=!cfg.mir; store.set('mir',cfg.mir); syncUi(); layout(); };
+$('#aTimer').onclick=toggleTimer;
+$('#aReset').onclick=()=>{ reset(); closeSheet(); };
+$('#aFull').onclick=fullscreen;
+
+/* ---------- extras: pantalla completa, pantalla siempre encendida, vibración, avisos ---------- */
+function fullscreen(){
+  const d=document, el=d.documentElement;
+  try{
+    if(d.fullscreenElement||d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
+    else if(el.requestFullscreen){ el.requestFullscreen(); }
+    else if(el.webkitRequestFullscreen){ el.webkitRequestFullscreen(); }
+    else toast('En iPhone: Compartir → Añadir a pantalla de inicio');
+  }catch(e){ toast('Pantalla completa no disponible'); }
+}
+let lock=null;
+async function wake(on){
+  try{
+    if(on && 'wakeLock' in navigator && !lock){ lock=await navigator.wakeLock.request('screen'); lock.addEventListener('release',()=>{lock=null;}); }
+    if(!on && lock){ await lock.release(); lock=null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && (playing||tRun)) wake(true); });
+function buzz(p){ if(cfg.vib && navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
+let tt=null;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1300); }
+function hideHint(){ const h=$('#hint'); h.style.opacity=0; setTimeout(()=>h.remove&&h.remove(),300); }
+
+/* ---------- inicio ---------- */
+syncUi();
+addEventListener('resize',()=>layout());
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>layout());
+layout(false);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
